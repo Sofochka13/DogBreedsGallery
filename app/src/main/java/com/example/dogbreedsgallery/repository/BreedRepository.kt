@@ -2,21 +2,16 @@ package com.example.dogbreedsgallery.repository
 
 import com.example.dogbreedsgallery.data.BreedEntity
 import com.example.dogbreedsgallery.data.BreedMapper.toEntity
-import com.example.dogbreedsgallery.data.local.AppDatabase
-import com.example.dogbreedsgallery.data.remote.RetrofitClient
+import com.example.dogbreedsgallery.data.local.BreedDao
+import com.example.dogbreedsgallery.data.remote.DogApiService
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.firstOrNull
 
-class BreedRepository {
+class BreedRepository(
+    private val breedDao: BreedDao,
+    private val apiService: DogApiService
+) {
 
-    // Получаем DAO из базы данных
-    private val breedDao = AppDatabase.getInstance(
-    ).breedDao()
-
-    // Получаем API-сервис из Retrofit
-    private val apiService = RetrofitClient.apiService
-
-    // 1. Получить все породы (из локальной БД)
+    // 1. Получить все породы (из локальной БД, реактивно через Flow)
     fun getAllBreeds(): Flow<List<BreedEntity>> {
         return breedDao.getAllBreeds()
     }
@@ -32,8 +27,8 @@ class BreedRepository {
             breedDao.insertBreeds(entities)
         } catch (e: Exception) {
             // Если нет интернета — просто логируем ошибку
-            // Данные из БД всё равно будут показаны
-            android.util.Log.e("Repository", "Ошибка загрузки: ${e.message}")
+            // Данные из БД всё равно будут показаны (офлайн-режим)
+            android.util.Log.e("Repository", "Ошибка загрузки пород: ${e.message}")
         }
     }
 
