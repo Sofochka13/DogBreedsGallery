@@ -1,0 +1,118 @@
+package com.example.dogbreedsgallery.ui.favorites
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import com.example.dogbreedsgallery.data.BreedEntity
+
+@Composable
+fun FavoritesScreen(
+    viewModel: FavoritesViewModel = viewModel()
+) {
+    val favoriteBreeds by viewModel.favoriteBreeds.collectAsState()
+
+    Column(modifier = Modifier.fillMaxSize()) {
+
+        if (favoriteBreeds.isEmpty()) {
+            // Пустой список
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Список избранного пуст\nДобавьте породы с главного экрана",
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            // Список избранных пород
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(favoriteBreeds) { breed ->
+                    FavoriteBreedCard(
+                        breed = breed,
+                        onRemoveClick = { viewModel.removeFromFavorites(breed) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Карточка избранной породы
+@Composable
+fun FavoriteBreedCard(
+    breed: BreedEntity,
+    onRemoveClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column {
+            // Фото породы
+            if (breed.imageUrl.isNotEmpty()) {
+                AsyncImage(
+                    model = breed.imageUrl,
+                    contentDescription = breed.name,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp),
+                    contentScale = ContentScale.Crop
+                )
+            }
+
+            // Название и кнопка удаления
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    text = breed.name,
+                    style = MaterialTheme.typography.titleLarge
+                )
+
+                if (breed.description != null && breed.description.isNotEmpty()) {
+                    Text(
+                        text = breed.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+
+                // Кнопка "Убрать из избранного"
+                Button(
+                    onClick = onRemoveClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                ) {
+                    Text(text = "Убрать из избранного")
+                }
+            }
+        }
+    }
+}
