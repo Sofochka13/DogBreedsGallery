@@ -15,3 +15,4 @@ data class BreedDto(
     @Json(name = "reference_image_id")
     val referenceImageId: String? = null
 )
+

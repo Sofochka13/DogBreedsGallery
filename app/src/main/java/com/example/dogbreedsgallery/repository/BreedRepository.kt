@@ -50,4 +50,9 @@ class BreedRepository(
 
     // 6. Получить изображения породы из сети
     suspend fun getBreedImages(breedId: Int) = apiService.getBreedImages(breedId)
+
+    // Реактивно наблюдать породу по ID (для экрана деталей)
+    fun getBreedByIdFlow(breedId: Int): Flow<BreedEntity?> {
+        return breedDao.getBreedById(breedId)
+    }
 }

@@ -10,12 +10,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.dogbreedsgallery.di.AppDependencies
 import com.example.dogbreedsgallery.navigation.AppNavigation
 import com.example.dogbreedsgallery.ui.theme.DogBreedsGalleryTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Инициализация зависимостей
+        AppDependencies.init(applicationContext)
+
         enableEdgeToEdge()
         setContent {
             DogBreedsGalleryTheme {

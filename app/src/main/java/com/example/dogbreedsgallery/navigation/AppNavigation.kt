@@ -39,12 +39,17 @@ fun AppNavigation() {
 
             // Экран деталей породы
             entry<BreedDetailsKey> { key ->
-                DetailsScreen(breedId = key.breedId)
+                DetailsScreen(
+                    breedId = key.breedId,
+                    onBack = { backStack.removeLastOrNull() }
+                )
             }
 
             // Экран избранного
             entry<FavoritesKey> {
-                FavoritesScreen()
+                FavoritesScreen(
+                    onBack = { backStack.removeLastOrNull() }
+                )
             }
         }
     )

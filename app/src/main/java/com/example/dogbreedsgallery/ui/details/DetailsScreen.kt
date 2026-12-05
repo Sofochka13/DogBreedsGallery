@@ -1,6 +1,5 @@
 package com.example.dogbreedsgallery.ui.details
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,163 +10,164 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsScreen(
     breedId: Int,
+    onBack: () -> Unit = {},
     viewModel: DetailsViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    // Загружаем данные породы по ID при первом открытии экрана
     LaunchedEffect(breedId) {
-        viewModel.loadBreedById(breedId)
+        viewModel.loadBreedDetails(breedId)
     }
 
-    when {
-        uiState.isLoading -> {
-            // Индикатор загрузки
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(uiState.breed?.name ?: "Детали породы") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
+                    }
+                }
+            )
         }
-
-        uiState.breed == null -> {
-            // Порода не найдена в БД
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Порода не найдена",
-                    style = MaterialTheme.typography.bodyLarge
-                )
+    ) { innerPadding ->
+        when {
+            uiState.isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
             }
-        }
 
-        else -> {
-            // Основной контент — порода загружена
-            val breed = uiState.breed!!
+            uiState.breed == null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Порода не найдена", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-            ) {
-                // Галерея изображений
-                if (uiState.images.isNotEmpty()) {
-                    val pagerState = rememberPagerState(pageCount = { uiState.images.size })
+            else -> {
+                val breed = uiState.breed!!
 
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp)
-                    ) { page ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(16.dp)
+                ) {
+                    // Галерея фото
+                    if (uiState.images.isNotEmpty()) {
+                        val pagerState = rememberPagerState(pageCount = { uiState.images.size })
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(300.dp)
+                        ) { page ->
+                            AsyncImage(
+                                model = uiState.images[page].url,
+                                contentDescription = "Фото породы ${breed.name}",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        Spacer(modifier = Modifier.size(16.dp))
+                    } else if (breed.imageUrl.isNotEmpty()) {
                         AsyncImage(
-                            model = uiState.images[page].url,
+                            model = breed.imageUrl,
                             contentDescription = "Фото породы ${breed.name}",
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(300.dp),
                             contentScale = ContentScale.Crop
                         )
+                        Spacer(modifier = Modifier.size(16.dp))
                     }
 
-                    Spacer(modifier = Modifier.size(16.dp))
-                } else if (breed.imageUrl.isNotEmpty()) {
-                    // Если галерея пуста — показываем основное фото
-                    AsyncImage(
-                        model = breed.imageUrl,
-                        contentDescription = "Фото породы ${breed.name}",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp),
-                        contentScale = ContentScale.Crop
-                    )
-
-                    Spacer(modifier = Modifier.size(16.dp))
-                }
-
-                // Название породы
-                Text(
-                    text = breed.name,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.size(12.dp))
-
-                // Происхождение
-                if (!breed.origin.isNullOrBlank()) {
                     Text(
-                        text = "Происхождение: ${breed.origin}",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                }
-
-                // Продолжительность жизни
-                if (breed.lifeSpan.isNotBlank()) {
-                    Text(
-                        text = "Продолжительность жизни: ${breed.lifeSpan}",
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                }
-
-                // Темперамент
-                if (breed.temperament.isNotBlank()) {
-                    Text(
-                        text = "Темперамент:",
-                        style = MaterialTheme.typography.titleMedium,
+                        text = breed.name,
+                        style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = breed.temperament,
-                        style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.size(12.dp))
-                }
 
-                // Описание
-                if (!breed.description.isNullOrBlank()) {
-                    Text(
-                        text = "Описание:",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = breed.description,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.size(16.dp))
-                }
+                    if (!breed.origin.isNullOrBlank()) {
+                        Text("Происхождение: ${breed.origin}", style = MaterialTheme.typography.bodyLarge)
+                        Spacer(modifier = Modifier.size(8.dp))
+                    }
 
-                // Кнопка "В избранное"
-                Button(
-                    onClick = { viewModel.toggleFavorite(breed) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = if (breed.isFavorite) "Убрать из избранного" else "В избранное"
-                    )
+                    if (breed.lifeSpan.isNotBlank()) {
+                        Text("Продолжительность жизни: ${breed.lifeSpan}", style = MaterialTheme.typography.bodyLarge)
+                        Spacer(modifier = Modifier.size(8.dp))
+                    }
+
+                    if (breed.temperament.isNotBlank()) {
+                        Text("Темперамент:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(breed.temperament, style = MaterialTheme.typography.bodyMedium)
+                        Spacer(modifier = Modifier.size(12.dp))
+                    }
+
+                    if (!breed.description.isNullOrBlank()) {
+                        Text("Описание:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(breed.description, style = MaterialTheme.typography.bodyMedium)
+                        Spacer(modifier = Modifier.size(16.dp))
+                    }
+
+                    Button(
+                        onClick = { viewModel.toggleFavorite(breed) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (breed.isFavorite)
+                                Color.LightGray
+                            else
+                                MaterialTheme.colorScheme.primary,
+                            contentColor = if (breed.isFavorite)
+                                Color.DarkGray
+                            else
+                                MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Text(
+                            text = if (breed.isFavorite) "В избранном ✓" else "В избранное"
+                        )
+                    }
                 }
             }
         }

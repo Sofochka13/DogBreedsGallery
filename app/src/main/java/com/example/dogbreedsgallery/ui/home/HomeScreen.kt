@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +43,9 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    // true, когда идёт обновление и список уже есть (не первая загрузка)
+    val isRefreshing = uiState.loadState == LoadState.LOADING && uiState.breeds.isNotEmpty()
 
     Column(modifier = Modifier.fillMaxSize()) {
 
@@ -68,51 +72,60 @@ fun HomeScreen(
             }
         }
 
-        // Отображение содержимого в зависимости от состояния
-        when (uiState.loadState) {
-            LoadState.LOADING -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
+        // Pull-to-refresh через Material3 (вместо accompanist)
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { viewModel.loadBreeds() },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            when (uiState.loadState) {
+                LoadState.LOADING -> {
+                    if (uiState.breeds.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                    // если breeds не пуст — показываем список, индикатор сверху
                 }
-            }
 
-            LoadState.ERROR -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Ошибка загрузки данных",
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-
-            LoadState.SUCCESS -> {
-                if (uiState.breeds.isEmpty()) {
+                LoadState.ERROR -> {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Породы не найдены",
-                            style = MaterialTheme.typography.bodyLarge
+                            text = "Ошибка загрузки данных",
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center
                         )
                     }
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(uiState.breeds) { breed ->
-                            BreedCard(
-                                breed = breed,
-                                onClick = { onNavigation(BreedDetailsKey(breed.id)) }
+                }
+
+                LoadState.SUCCESS -> {
+                    if (uiState.breeds.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Породы не найдены",
+                                style = MaterialTheme.typography.bodyLarge
                             )
+                        }
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(uiState.breeds) { breed ->
+                                BreedCard(
+                                    breed = breed,
+                                    onClick = { onNavigation(BreedDetailsKey(breed.id)) }
+                                )
+                            }
                         }
                     }
                 }
@@ -161,7 +174,7 @@ fun BreedCard(
                     text = breed.name,
                     style = MaterialTheme.typography.titleLarge
                 )
-                if (breed.description != null && breed.description.isNotEmpty()) {
+                if (!breed.description.isNullOrEmpty()) {
                     Text(
                         text = breed.description,
                         style = MaterialTheme.typography.bodyMedium,

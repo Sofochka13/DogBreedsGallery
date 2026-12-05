@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class LoadState {
-    LOADING, SUCCESS, ERROR
+    LOADING,
+    SUCCESS,
+    ERROR
 }
 
 data class HomeUiState(
@@ -24,7 +26,7 @@ data class HomeUiState(
 
 class HomeViewModel : ViewModel() {
 
-    private val repository: BreedRepository = AppDependencies.breedRepository
+    private val repository = AppDependencies.breedRepository
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery
@@ -51,6 +53,11 @@ class HomeViewModel : ViewModel() {
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = HomeUiState()
     )
+
+    // Автоматическая загрузка данных при первом запуске
+    init {
+        loadBreeds()
+    }
 
     fun onSearchQueryChanged(query: String) {
         _searchQuery.value = query
