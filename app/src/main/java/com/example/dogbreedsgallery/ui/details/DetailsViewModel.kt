@@ -9,6 +9,7 @@ import com.example.dogbreedsgallery.repository.BreedRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import com.example.dogbreedsgallery.data.local.BreedDao
 
 data class DetailsUiState(
     val breed: BreedEntity? = null,
@@ -51,6 +52,37 @@ class DetailsViewModel : ViewModel() {
     fun toggleFavorite(breed: BreedEntity) {
         viewModelScope.launch {
             repository.toggleFavorite(breed)
+        }
+    }
+
+    // Загрузить породу по ID из локальной БД
+    fun loadBreedById(breedId: Int) {
+        viewModelScope.launch {
+            _uiState.value = DetailsUiState(isLoading = true)
+
+            // Получаем породу из БД через DAO
+            val breed = AppDependencies.breedDao.getBreedByIdOnce(breedId)
+
+            if (breed != null) {
+                // Загружаем изображения
+                try {
+                    val images = repository.getBreedImages(breed.id)
+                    _uiState.value = DetailsUiState(
+                        breed = breed,
+                        images = images,
+                        isLoading = false
+                    )
+                } catch (e: Exception) {
+                    _uiState.value = DetailsUiState(
+                        breed = breed,
+                        images = emptyList(),
+                        isLoading = false
+                    )
+                }
+            } else {
+                // Порода не найдена в БД
+                _uiState.value = DetailsUiState(isLoading = false)
+            }
         }
     }
 }

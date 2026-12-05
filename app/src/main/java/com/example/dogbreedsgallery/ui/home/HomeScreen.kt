@@ -1,14 +1,15 @@
 package com.example.dogbreedsgallery.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -18,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,13 +28,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavKey
 import coil.compose.AsyncImage
 import com.example.dogbreedsgallery.data.BreedEntity
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.dogbreedsgallery.navigation.BreedDetailsKey
+import com.example.dogbreedsgallery.navigation.FavoritesKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+    onNavigation: (NavKey) -> Unit = {},
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -50,10 +56,21 @@ fun HomeScreen(
             singleLine = true
         )
 
+        // Кнопка перехода в избранное
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(onClick = { onNavigation(FavoritesKey) }) {
+                Text(text = "Избранное")
+            }
+        }
+
         // Отображение содержимого в зависимости от состояния
         when (uiState.loadState) {
             LoadState.LOADING -> {
-                // Показываем индикатор загрузки
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -63,7 +80,6 @@ fun HomeScreen(
             }
 
             LoadState.ERROR -> {
-                // Показываем сообщение об ошибке
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -78,7 +94,6 @@ fun HomeScreen(
 
             LoadState.SUCCESS -> {
                 if (uiState.breeds.isEmpty()) {
-                    // Пустой список (ничего не найдено по поиску)
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
@@ -89,13 +104,15 @@ fun HomeScreen(
                         )
                     }
                 } else {
-                    // Список пород
                     LazyColumn(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(uiState.breeds) { breed ->
-                            BreedCard(breed = breed)
+                            BreedCard(
+                                breed = breed,
+                                onClick = { onNavigation(BreedDetailsKey(breed.id)) }
+                            )
                         }
                     }
                 }
@@ -104,15 +121,18 @@ fun HomeScreen(
     }
 }
 
-// Карточка породы
 @Composable
-fun BreedCard(breed: BreedEntity) {
+fun BreedCard(
+    breed: BreedEntity,
+    onClick: () -> Unit = {}
+) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column {
-            // Фото породы (загружается через Coil)
             if (breed.imageUrl.isNotEmpty()) {
                 AsyncImage(
                     model = breed.imageUrl,
@@ -123,7 +143,6 @@ fun BreedCard(breed: BreedEntity) {
                     contentScale = ContentScale.Crop
                 )
             } else {
-                // Плейсхолдер, если фото нет
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -137,7 +156,6 @@ fun BreedCard(breed: BreedEntity) {
                 }
             }
 
-            // Название и описание
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = breed.name,

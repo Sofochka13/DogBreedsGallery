@@ -19,6 +19,10 @@ interface BreedDao {
     @Query("SELECT * FROM breeds WHERE id = :breedId")
     fun getBreedById(breedId: Int): Flow<BreedEntity?>
 
+    // Получить породу по ID (однократно, через suspend)
+    @Query("SELECT * FROM breeds WHERE id = :breedId")
+    suspend fun getBreedByIdOnce(breedId: Int): BreedEntity?
+
     // Получить избранные породы
     @Query("SELECT * FROM breeds WHERE isFavorite = 1 ORDER BY name ASC")
     fun getFavoriteBreeds(): Flow<List<BreedEntity>>
@@ -38,4 +42,5 @@ interface BreedDao {
     // Удалить все породы (для очистки кэша)
     @Query("DELETE FROM breeds")
     suspend fun deleteAllBreeds()
+
 }
